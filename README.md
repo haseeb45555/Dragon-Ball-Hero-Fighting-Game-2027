@@ -42,16 +42,17 @@ A free Dragon Ball / Dragon Ball Z inspired anime fighting game that runs in you
 
 ## Controls
 
-| Action | Player 1 | Player 2 |
-| --- | --- | --- |
-| Move Left / Right | A / D | Left / Right Arrow |
-| Jump | W | Up Arrow |
-| Crouch / Block | S | Down Arrow |
-| Attack | F | Numpad 1 / , |
-| Special Attack | G | Numpad 2 / . |
-| Power / Ultimate | H | Numpad 3 / / |
+| Action | Key |
+| --- | --- |
+| Move Left / Right | A / D |
+| Jump (double jump) | W |
+| Block | S |
+| Punch | SPACE / J / Left Click |
+| Ki Blast | F / K |
+| Beam / Kamehameha | SHIFT |
+| Charge Ki | Hold C |
+| Pause | ESC / P |
 
-> Tip: Check the in-game help/controls screen for the exact keys for your version.
 
 ## Tech Stack
 
