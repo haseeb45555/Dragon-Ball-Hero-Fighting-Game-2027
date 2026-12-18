@@ -536,8 +536,8 @@ const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
 ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'; // smooth high-quality sprite scaling
 
 /* ================= AUDIO ================= */
-const musicMenu=new Audio("assets/audio/menu-theme.mp3"); musicMenu.loop=true; musicMenu.volume=.62; musicMenu.preload="none";
-const musicBattle=new Audio("assets/audio/battle-cha-la.mp3"); musicBattle.loop=true; musicBattle.volume=.52; musicBattle.preload="none"; // Cha-La Head Cha-La during fights
+const musicMenu=new Audio("assets/audio/menu-theme.mp3"); musicMenu.loop=true; musicMenu.volume=.62; musicMenu.muted=false; musicMenu.preload="auto";
+const musicBattle=new Audio("assets/audio/battle-cha-la.mp3"); musicBattle.loop=true; musicBattle.volume=.52; musicBattle.muted=false; musicBattle.preload="auto"; // Cha-La Head Cha-La during fights
 // Fast-load: music upfront download nahi hoti. Menu theme pehle user gesture par
 // (browser autoplay waisay bhi block karta hai), battle theme stage-select par warm hoti hai.
 /* User-uploaded exact sounds: power-up charge, Kamehameha beam, punch pack cuts */
@@ -568,11 +568,11 @@ function playMusic(which){
   const m=which==="battle"?musicBattle:musicMenu, o=which==="battle"?musicMenu:musicBattle;
   o.pause();
   if(muted) return;
-  m.loop=true; // loop forever, never stop at track end
+  m.loop=true; m.muted=false; m.volume=which==="battle"?.52:.62; // loop forever, kabhi mute/volume-zero nahi
   if(m.ended) m.currentTime=0;
   if(m.paused){ const pr=m.play();
     if(pr&&pr.catch) pr.catch(()=>{ m.addEventListener("canplay",()=>{
-      if(!muted&&audioUnlocked&&desiredMusic===which) m.play().catch(()=>{});
+      if(!muted&&audioUnlocked&&desiredMusic===which){m.muted=false;m.play().catch(()=>{});}
     },{once:true}); }); }
 }
 // If a track ever ends anyway (loop ignored / file gap), restart it immediately — no silence.
@@ -585,10 +585,11 @@ function playMusic(which){
 setInterval(()=>{
   if(muted||document.hidden||!audioUnlocked) return;
   const m=desiredMusic==="battle"?musicBattle:musicMenu;
+  m.muted=false; if(m.volume===0)m.volume=desiredMusic==="battle"?.52:.62;
   if(m.paused||m.ended){ if(m.ended)m.currentTime=0; m.play().catch(()=>{}); }
   if(state==="menu"){ const v=document.getElementById("menuVideo");
     if(v&&v.paused) startMenuVideo(); }
-},1000);
+},500);
 let menuVideoStarted=false;
 function startMenuVideo(){ // har dafa retry: one-shot guard ki wajah se video ruk jata tha
   const v=document.getElementById("menuVideo");
@@ -666,6 +667,7 @@ function requestImmersivePlay(){
   if(!bootReady) return; // loading page par click se music/fullscreen pehle nahi
   audioUnlocked=true; // ab menu music load+play ho sakti hai
   tryAutoplay(); // PEHLE video+music isi gesture ke andar, phir fullscreen
+  if(!bootDone) return; // TAP TO START se pehle fullscreen nahi: music play abort ho jata tha
   if(IS_TOUCH||!immersiveRequested){ immersiveRequested=true; enterFullscreen(); lockLandscape(); }
 }
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,requestImmersivePlay,{passive:true}));
@@ -1779,10 +1781,15 @@ buildSelect();
     state="menu";
     document.getElementById("bootScr").classList.remove("on");
     show("menu");
-    audioUnlocked=true;
+    audioUnlocked=true; muted=false;
+    document.getElementById("muteBtn").innerHTML="&#128266;"; // unmuted default icon
+    musicMenu.muted=false; musicMenu.volume=.62;
     startMenuVideo();       // video isi click ke andar play
-    playMusic("menu");      // music bhi isi gesture ke andar, fullscreen se pehle
-    requestImmersivePlay(); // phir fullscreen
+    playMusic("menu");      // music bhi isi gesture ke andar synchronously, fullscreen se pehle
+    // Kuch browsers fullscreen transition mein media play abort kar dete hain:
+    // pehle music pakki start, phir 700ms baad fullscreen. Retry burst bhi.
+    [150,400,900,1800].forEach(t=>setTimeout(()=>{if(!muted)playMusic("menu");},t));
+    setTimeout(requestImmersivePlay,700);
   });
 })();
 
