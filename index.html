@@ -286,6 +286,37 @@
     #tCharge{right:calc(max(12px,env(safe-area-inset-right)) + clamp(132px,34vh,176px));bottom:5%}
   }
 
+
+  /* ============ MOBILE FULLSCREEN / FULL-BLEED ============
+     Screenshot wala masla: browser bar ki wajah se visible height kam,
+     16/9 stage center mein chota + side black bars. Fix: TAP TO START
+     par fullscreen (browser UI hide), aur mobile landscape mein stage
+     poori screen (100dvw x 100dvh) — koi chota center nahi.
+     Agar browser chrome ki wajah se viewport boht zyada chaura ho
+     (aspect > 12/5, fullscreen nahi hua) to distortion se bachne ke
+     liye aspect-max rakho; fullscreen hote hi full-bleed ho jayega. */
+  #fsBtn{position:absolute;top:126px;left:14px;z-index:70;width:46px;height:46px;border-radius:50%;
+    border:2px solid rgba(255,210,62,.8);background:rgba(5,2,18,.75);color:#fff;font-size:20px;display:none}
+  @media (pointer:coarse){
+    #fsBtn{display:block;width:52px;height:52px;top:max(10px,env(safe-area-inset-top));
+      left:max(10px,env(safe-area-inset-left))}
+    body.fs #fsBtn{display:none}
+    #wrap{width:100dvw;height:100vh;height:100dvh}
+    /* aspect-max (fullscreen se pehle / chrome visible): height ya width,
+       jo pehle full ho — visualViewport vars se exact visible size */
+    #stage{width:min(var(--app-w,100dvw),calc(var(--app-h,100dvh)*1.77778));
+           height:min(var(--app-h,100dvh),calc(var(--app-w,100dvw)*.5625))}
+  }
+  @media (pointer:coarse) and (orientation:landscape) and (max-aspect-ratio:12/5){
+    /* full-bleed: poori screen width+height, side bars khatam.
+       Canvas/UI halka sa stretch hoga 20:9 phones par — crop nahi,
+       koi cheez cut/remove nahi hoti. */
+    #stage{width:var(--app-w,100dvw);height:var(--app-h,100dvh);aspect-ratio:auto;box-shadow:none}
+  }
+  /* fullscreen element khud stage/wrap ho to bhi poora bhare */
+  #stage:fullscreen,#wrap:fullscreen{width:100%;height:100%}
+  #stage:-webkit-full-screen,#wrap:-webkit-full-screen{width:100%;height:100%}
+
   /* ============ BOOT LOADING PAGE ============ */
   #bootScr{z-index:60;align-items:center;justify-content:center;text-align:center;overflow:hidden;
     background:radial-gradient(circle at 78% 32%,rgba(255,150,0,.45),transparent 34%),
@@ -450,6 +481,7 @@
   </div>
 
   <button id="pauseBtn" title="Pause">&#10074;&#10074;</button>
+  <button id="fsBtn" title="Fullscreen">&#9974;</button>
   <button id="muteBtn" title="Sound on/off">&#128266;</button>
 
   <div id="touch">
@@ -567,23 +599,73 @@ addEventListener("load",tryAutoplay);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tryAutoplay();});
 // Browsers block audio/fullscreen until a user gesture. Start looping music and request
 // immersive landscape play on the first genuine interaction (browser permission permitting).
-let immersiveRequested=false;
+/* Mobile full-bleed sizing: visualViewport = asal visible size
+   (browser bar ke saath/ baghair). CSS vars --app-w/--app-h stage ko
+   exact size dete hain; resize/orientation/fullscreen par update. */
+function fitStage(){
+  const vv=window.visualViewport;
+  const w=Math.round(vv?vv.width:innerWidth), h=Math.round(vv?vv.height:innerHeight);
+  if(w>0&&h>0){
+    document.documentElement.style.setProperty("--app-w",w+"px");
+    document.documentElement.style.setProperty("--app-h",h+"px");
+  }
+}
+let fitQueued=false;
+function queueFit(){ if(fitQueued)return; fitQueued=true;
+  requestAnimationFrame(()=>{fitQueued=false;fitStage();}); }
+fitStage();
+addEventListener("resize",queueFit);
+addEventListener("orientationchange",()=>{queueFit();setTimeout(fitStage,250);setTimeout(fitStage,600);});
+if(window.visualViewport){visualViewport.addEventListener("resize",queueFit);
+  visualViewport.addEventListener("scroll",queueFit);}
+function lockLandscape(){
+  try{if(screen.orientation&&screen.orientation.lock)
+    screen.orientation.lock("landscape").catch(()=>{});}catch(e){}
+}
+/* Fullscreen: documentElement par (stage par kuch browsers reject karte
+   thay), navigationUI hide = browser bar gayab. Fail ho to wrap/stage
+   try, phir bhi na ho (iPhone Safari) to full-bleed CSS hi kaafi hai.
+   One-shot nahi: fullscreen na ho to har genuine tap par dobara try
+   (pehle ek fail ke baad kabhi retry nahi hota tha — yahi choti
+   screen ki asal wajah thi). PC par sirf pehli dafa, jaisa pehle tha. */
+let immersiveRequested=false, fsInFlight=false;
+const IS_TOUCH=matchMedia("(pointer:coarse)").matches;
+function enterFullscreen(){
+  if(document.fullscreenElement||document.webkitFullscreenElement||fsInFlight) return;
+  const hosts=IS_TOUCH?[document.documentElement,document.getElementById("wrap"),document.getElementById("stage")]:[document.getElementById("stage")]; // PC: pehle jaisa hi
+  let i=0;
+  const attempt=()=>{
+    if(i>=hosts.length||document.fullscreenElement){fsInFlight=false;return;}
+    const host=hosts[i++];
+    const req=host&&(host.requestFullscreen||host.webkitRequestFullscreen);
+    if(!req){attempt();return;}
+    fsInFlight=true;
+    try{
+      const p=host.requestFullscreen?host.requestFullscreen({navigationUI:"hide"}):req.call(host);
+      if(p&&p.then)p.then(()=>{fsInFlight=false;lockLandscape();queueFit();})
+                   .catch(()=>{fsInFlight=false;attempt();});
+      else setTimeout(()=>{fsInFlight=false;lockLandscape();queueFit();},350);
+    }catch(e){fsInFlight=false;attempt();}
+  };
+  attempt();
+}
 function requestImmersivePlay(){
   if(!bootReady) return; // loading page par click se music/fullscreen pehle nahi
   audioUnlocked=true; // ab menu music load+play ho sakti hai
-  if(!immersiveRequested){
-    immersiveRequested=true;
-    const host=document.getElementById("stage");
-    if(host && !document.fullscreenElement && host.requestFullscreen){
-      try{const p=host.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}
-    }
-    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});}catch(e){}
-  }
+  if(IS_TOUCH||!immersiveRequested){ immersiveRequested=true; enterFullscreen(); lockLandscape(); }
   tryAutoplay();
 }
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,requestImmersivePlay,{passive:true}));
-// A user may leave fullscreen with browser controls; keep the game correctly sized.
-document.addEventListener("fullscreenchange",()=>{if(document.fullscreenElement){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});}catch(e){}}});
+document.getElementById("fsBtn").addEventListener("click",e=>{
+  e.stopPropagation(); enterFullscreen(); lockLandscape(); queueFit();
+});
+// Fullscreen aaye/jaye: body.fs (fsBtn hide), landscape lock, exact resize.
+["fullscreenchange","webkitfullscreenchange"].forEach(ev=>document.addEventListener(ev,()=>{
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  document.body.classList.toggle("fs",on);
+  if(on)lockLandscape();
+  queueFit(); setTimeout(fitStage,250);
+}));
 function announceVoice(text){
   if(muted) return;
   const isKO=text==="K.O.!";
