@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>DRAGON BALL HERO — Fan Fighting Game</title>
+<!-- Fast-load: sirf menu poster pehle; portraits/stages/sprites/music on-demand (kuch remove nahi) -->
+<link rel="preload" as="image" href="assets/bg/menu-poster.jpg" fetchpriority="high">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;min-height:100%;overflow:hidden;background:#05030d;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#fff;user-select:none;overscroll-behavior:none}
@@ -213,20 +215,145 @@
   @media (orientation:portrait){
     #rotateNotice{display:flex}
   }
+  /* ============ LOADING (fight assets) ============ */
+  #loadScr{z-index:30;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%,rgba(60,20,110,.92),rgba(3,0,14,.97) 75%)}
+  #loadScr .loadTitle{font-family:Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif;font-style:italic;
+    font-size:clamp(38px,7vw,84px);letter-spacing:6px;line-height:1;text-align:center;
+    background:linear-gradient(180deg,#fffbe0,#ffd23e 45%,#ff6a00);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 0 #5e1500) drop-shadow(0 10px 24px #000)}
+  #loadScr .loadSub{margin-top:10px;font-weight:900;letter-spacing:4px;color:#bfe3ff;
+    font-size:clamp(12px,2vw,20px);text-shadow:0 2px 8px #000;text-align:center}
+  #loadBarWrap{margin-top:26px;width:min(560px,78%);height:26px;border:3px solid rgba(255,210,62,.85);
+    background:rgba(0,0,0,.65);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);overflow:hidden}
+  #loadBar{height:100%;width:0%;background:linear-gradient(90deg,#ff6a00,#ffd23e,#fff3a0);
+    box-shadow:0 0 24px rgba(255,170,0,.9);transition:width .18s ease}
+  #loadPct{margin-top:12px;font-family:Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif;
+    font-size:clamp(26px,4.5vw,48px);letter-spacing:3px;color:#ffd23e;text-shadow:0 3px 0 #5e1500,0 6px 14px #000}
   #rotateNotice{display:none;position:fixed;inset:0;z-index:99999;background:rgba(3,2,15,.97);align-items:center;justify-content:center;text-align:center;padding:28px}
   #rotateNotice .rotateCard{max-width:360px;border:2px solid #ffd23e;border-radius:22px;padding:28px 24px;background:linear-gradient(145deg,#21104b,#080416);box-shadow:0 0 35px rgba(255,180,30,.28)}
   #rotateNotice .rotateIcon{font-size:54px;line-height:1.3}
   #rotateNotice h2{color:#ffd23e;font-size:25px;margin:8px 0}
   #rotateNotice p{color:#d9d5ee;line-height:1.5}
+
+  /* ============ MOBILE (PC jaisa) ============ */
+  html,body{position:fixed;inset:0;touch-action:none}
+  #stage{touch-action:none}
+  .screen{touch-action:manipulation}
+  .tbtn{flex-direction:column;gap:0;line-height:1;text-shadow:0 2px 4px #000;backdrop-filter:blur(2px)}
+  .tbtn small{font-size:9px;font-weight:900;letter-spacing:1px;opacity:.95}
+  .tbtn.pressed{background:rgba(255,140,0,.85)!important;transform:scale(.93);border-color:#ffd23e}
+  @media (pointer:coarse){
+    #muteBtn,#pauseBtn{width:52px;height:52px;top:18%}
+    #muteBtn{right:10px}#pauseBtn{right:72px}
+    .menuList button,.pauseList button{min-height:52px}
+    .card,.stageCard{min-height:64px}
+    .bigBtn,.ghostBtn,.steps button{min-height:46px}
+  }
+  /* choti landscape height (phone sideways) — sab fit, scroll nahi */
+  @media (max-height:500px){
+    .menuInner{padding:1.5% 3.5% 1%}
+    .logo{font-size:clamp(34px,11vh,64px)}
+    .tagline{margin-top:4px}.dragonBalls{margin-top:5px}.dragonBalls i{width:18px;height:18px;font-size:8px}
+    .menuList li{margin:5px 0}.menuList button{padding:8px 22px 8px 26px;font-size:clamp(20px,6vh,30px)}
+    .menuList button small{font-size:10px}
+    #howBox{font-size:11px;line-height:1.5;padding:8px 14px}
+    .menuFoot{margin-top:6px}.creditBar{font-size:13px}.creditBar a.pill{padding:3px 12px;font-size:12px}
+    #select{padding:1% 2.5%}
+    .selHead{font-size:clamp(20px,6.5vh,34px)}
+    .grid{gap:6px}.stageGrid{gap:6px}.stageCard{min-height:0}
+    .card .nm{font-size:12px}.stageCard .nm{font-size:13px;padding:5px 8px}
+    .preview .pName{font-size:24px}.preview .pDesc{font-size:10px;padding-bottom:8px}
+    .selFoot{min-height:38px}.bigBtn{padding:8px 34px;font-size:24px}.ghostBtn{padding:8px 18px}
+    .bigText{font-size:clamp(36px,12vh,64px)}
+    .pauseList{margin:12px 0 10px}.pauseList li{margin:6px 0}
+    .pauseList button{padding:9px 24px;font-size:24px}
+    .controlsBox{font-size:11px;line-height:1.5;padding:8px 14px;margin-bottom:8px}
+    #resultSub{font-size:16px;margin:6px 0 4px}
+  }
+  /* bare clear touch buttons — left move, right attack */
+  @media (pointer:coarse) and (orientation:landscape){
+    .tbtn{width:clamp(58px,15vh,78px);height:clamp(58px,15vh,78px);font-size:26px;border-width:2.5px}
+    .tbtn.sm{width:clamp(54px,13.5vh,70px);height:clamp(54px,13.5vh,70px);font-size:13px}
+    #tLeft{left:max(12px,env(safe-area-inset-left));bottom:5%}
+    #tRight{left:calc(max(12px,env(safe-area-inset-left)) + clamp(66px,17vh,88px));bottom:5%}
+    #tJump{left:calc(max(12px,env(safe-area-inset-left)) + clamp(33px,8.5vh,44px));bottom:calc(5% + clamp(66px,17vh,88px))}
+    #tBlock{left:calc(max(12px,env(safe-area-inset-left)) + clamp(132px,34vh,176px));bottom:5%}
+    #tPunch{right:max(12px,env(safe-area-inset-right));bottom:calc(5% + clamp(66px,17vh,88px))}
+    #tKi{right:calc(max(12px,env(safe-area-inset-right)) + clamp(66px,17vh,88px));bottom:5%}
+    #tSpecial{right:max(12px,env(safe-area-inset-right));bottom:calc(5% + clamp(132px,34vh,176px))}
+    #tCharge{right:calc(max(12px,env(safe-area-inset-right)) + clamp(132px,34vh,176px));bottom:5%}
+  }
+
+  /* ============ BOOT LOADING PAGE ============ */
+  #bootScr{z-index:60;align-items:center;justify-content:center;text-align:center;overflow:hidden;
+    background:radial-gradient(circle at 78% 32%,rgba(255,150,0,.45),transparent 34%),
+    radial-gradient(circle at 12% 82%,rgba(46,166,255,.35),transparent 38%),
+    linear-gradient(115deg,#05030d,#160a38 52%,#2a0d4d 76%,#070218)}
+  #bootScr .bootSlash{position:absolute;top:-10%;bottom:-10%;left:56%;width:14px;transform:rotate(11deg);
+    background:linear-gradient(180deg,transparent,#ffd23e 25%,#ff6a00 70%,transparent);box-shadow:0 0 34px rgba(255,150,0,.9)}
+  #bootScr .bootInner{position:relative;z-index:2;width:min(760px,92%);padding:2%}
+  #bootScr .bootKicker{font-family:'Luckiest Guy',Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif;
+    letter-spacing:7px;font-size:clamp(11px,1.8vw,19px);color:#8fdcff;text-shadow:0 0 14px rgba(80,180,255,.9),0 2px 4px #000}
+  #bootScr .bootLogo{font-family:'Luckiest Guy',Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif;
+    font-style:italic;line-height:.9;margin-top:6px;font-size:clamp(48px,9vw,118px);letter-spacing:2px;
+    background:linear-gradient(180deg,#fffbe0,#ffe259 32%,#ff9d00 62%,#e63c00);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 0 #5e1500) drop-shadow(0 10px 22px rgba(0,0,0,.9))}
+  #bootScr .bootLogo span{display:block;font-size:1.18em;letter-spacing:14px;
+    background:linear-gradient(180deg,#fff,#bfe3ff 45%,#2ea6ff 80%,#0b4d99);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  #bootScr .bootTag{margin-top:10px;font-family:'Luckiest Guy',Impact,sans-serif;letter-spacing:5px;
+    font-size:clamp(12px,2vw,21px);color:#ffd94d;text-shadow:2px 2px 0 #000}
+  #bootBarWrap{margin:28px auto 0;width:min(600px,88%);height:30px;border:3px solid rgba(255,210,62,.9);
+    background:rgba(0,0,0,.68);clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);overflow:hidden}
+  #bootBar{height:100%;width:0%;background:linear-gradient(90deg,#ff6a00,#ffd23e,#fff3a0);
+    box-shadow:0 0 26px rgba(255,170,0,.95);transition:width .15s ease}
+  #bootPct{margin-top:12px;font-family:'Luckiest Guy',Impact,sans-serif;font-size:clamp(34px,6vw,64px);
+    letter-spacing:3px;color:#ffd23e;text-shadow:0 4px 0 #5e1500,0 8px 18px #000;line-height:1}
+  #bootStatus{margin-top:8px;font-weight:900;letter-spacing:4px;color:#bfe3ff;
+    font-size:clamp(11px,1.8vw,17px);text-shadow:0 2px 8px #000}
+  #bootStart{margin-top:22px;border:none;padding:15px 58px;color:#1a0d00;
+    background:linear-gradient(180deg,#fff3a0,#ffd23e 45%,#ff8a00);
+    clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%);
+    font-family:'Luckiest Guy',Impact,sans-serif;font-style:italic;
+    font-size:clamp(26px,4.4vw,46px);letter-spacing:5px;box-shadow:0 0 34px rgba(255,170,0,.7);
+    opacity:.35;pointer-events:none;transition:.2s}
+  #bootStart.ready{opacity:1;pointer-events:auto;animation:bootPulse .8s ease-in-out infinite alternate}
+  #bootStart.ready:hover{transform:scale(1.06)}
+  @keyframes bootPulse{from{box-shadow:0 0 22px rgba(255,170,0,.55)}to{box-shadow:0 0 48px rgba(255,200,0,1)}}
+  #bootScr .bootCredit{margin-top:18px;font-weight:900;color:#fff;text-shadow:0 2px 8px #000}
+  #bootScr .bootCredit b{color:#ffd23e}
+  @media (max-height:500px){
+    #bootScr .bootLogo{font-size:clamp(36px,13vh,68px)}
+    #bootBarWrap{margin-top:14px;height:22px}#bootPct{font-size:36px;margin-top:7px}
+    #bootStart{margin-top:12px;padding:10px 42px;font-size:28px}#bootScr .bootCredit{margin-top:9px}
+  }
 </style>
 </head>
 <body>
 <div id="wrap"><div id="stage">
   <canvas id="game" width="1280" height="720"></canvas>
 
+  <!-- BOOT LOADING PAGE: pehle sab load, phir menu -->
+  <div class="screen on" id="bootScr">
+    <div class="bootSlash"></div>
+    <div class="bootInner">
+      <div class="bootKicker">THE ULTIMATE FAN FIGHTING GAME</div>
+      <div class="bootLogo">DRAGON BALL<span>HERO</span></div>
+      <div class="bootTag">9 FIGHTERS &bull; 6 STAGES &bull; BEST OF 3</div>
+      <div id="bootBarWrap"><div id="bootBar"></div></div>
+      <div id="bootPct">0%</div>
+      <div id="bootStatus">LOADING...</div>
+      <button id="bootStart" disabled>TAP / CLICK TO START</button>
+      <div class="bootCredit">Made by <b>Haseeb Ullah</b></div>
+    </div>
+  </div>
+
   <!-- MAIN MENU -->
-  <div class="screen on" id="menu">
-    <video id="menuVideo" src="assets/bg/menu-video.mp4" poster="assets/bg/menu-poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+  <div class="screen" id="menu">
+    <video id="menuVideo" data-src="assets/bg/menu-video.mp4" poster="assets/bg/menu-poster.jpg" autoplay muted loop playsinline preload="none"></video>
     <div class="shade"></div><div class="slash"></div>
     <canvas id="menuFx"></canvas>
     <div class="menuInner">
@@ -264,7 +391,7 @@
     </div>
     <div class="selMain">
       <div class="preview" id="preview">
-        <img class="stageArt" id="previewStage" src="assets/stage/capsule.jpg" alt=""><img id="previewImg" src="assets/portrait/goku.png" alt="">
+        <img class="stageArt" id="previewStage" alt="" decoding="async"><img id="previewImg" alt="" decoding="async">
         <div class="pName" id="previewName">GOKU</div>
         <div class="pDesc" id="previewDesc">The Saiyan Hero</div>
       </div>
@@ -314,14 +441,22 @@
     </div>
   </div>
 
+  <!-- LOADING -->
+  <div class="screen" id="loadScr">
+    <div class="loadTitle">LOADING...</div>
+    <div class="loadSub" id="loadSub">GET READY</div>
+    <div id="loadBarWrap"><div id="loadBar"></div></div>
+    <div id="loadPct">0%</div>
+  </div>
+
   <button id="pauseBtn" title="Pause">&#10074;&#10074;</button>
   <button id="muteBtn" title="Sound on/off">&#128266;</button>
 
   <div id="touch">
     <div class="tbtn" id="tLeft">&#9664;</div><div class="tbtn" id="tRight">&#9654;</div>
-    <div class="tbtn" id="tJump">&#9650;</div><div class="tbtn sm" id="tBlock">BLOCK</div>
-    <div class="tbtn" id="tPunch">&#128074;</div><div class="tbtn sm" id="tKi">KI</div>
-    <div class="tbtn sm" id="tSpecial">BEAM</div><div class="tbtn sm" id="tCharge">&#9889;KI</div>
+    <div class="tbtn" id="tJump">&#9650;<small>JUMP</small></div><div class="tbtn sm" id="tBlock">&#128737;<small>BLOCK</small></div>
+    <div class="tbtn" id="tPunch">&#128074;<small>PUNCH</small></div><div class="tbtn sm" id="tKi">&#128165;<small>KI</small></div>
+    <div class="tbtn sm" id="tSpecial">&#9889;<small>BEAM</small></div><div class="tbtn sm" id="tCharge">&#128293;<small>CHARGE</small></div>
   </div>
 </div></div>
 <div id="rotateNotice" aria-live="polite">
@@ -367,14 +502,20 @@ const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
 ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'; // smooth high-quality sprite scaling
 
 /* ================= AUDIO ================= */
-const musicMenu=new Audio("assets/audio/menu-theme.mp3"); musicMenu.loop=true; musicMenu.volume=.62; musicMenu.preload="auto";
-const musicBattle=new Audio("assets/audio/battle-cha-la.mp3"); musicBattle.loop=true; musicBattle.volume=.52; musicBattle.preload="auto"; // Cha-La Head Cha-La during fights
-musicMenu.load(); musicBattle.load(); // preload both so fight music starts instantly, no gap
+const musicMenu=new Audio("assets/audio/menu-theme.mp3"); musicMenu.loop=true; musicMenu.volume=.62; musicMenu.preload="none";
+const musicBattle=new Audio("assets/audio/battle-cha-la.mp3"); musicBattle.loop=true; musicBattle.volume=.52; musicBattle.preload="none"; // Cha-La Head Cha-La during fights
+// Fast-load: music upfront download nahi hoti. Menu theme pehle user gesture par
+// (browser autoplay waisay bhi block karta hai), battle theme stage-select par warm hoti hai.
 /* User-uploaded exact sounds: power-up charge, Kamehameha beam, punch pack cuts */
-const chargeSample=new Audio("assets/audio/power-charge.mp3"); chargeSample.loop=true; chargeSample.preload="auto"; chargeSample.load();
-const beamSample=new Audio("assets/audio/beam-kamehameha.mp3"); beamSample.preload="auto"; beamSample.load();
-const punchSamples=[]; for(let i=1;i<=10;i++){const a=new Audio("assets/audio/punch"+i+".mp3");a.preload="auto";a.load();punchSamples.push(a);}
+const chargeSample=new Audio("assets/audio/power-charge.mp3"); chargeSample.loop=true; chargeSample.preload="none";
+const beamSample=new Audio("assets/audio/beam-kamehameha.mp3"); beamSample.preload="none";
+const punchSamples=[]; for(let i=1;i<=10;i++){const a=new Audio("assets/audio/punch"+i+".mp3");a.preload="none";punchSamples.push(a);}
 let lastPunchIdx=-1;
+let fightAudioWarmed=false;
+function warmFightAudio(){ // choti sounds + battle music, sirf jab fight qareeb ho
+  if(fightAudioWarmed) return; fightAudioWarmed=true;
+  [musicBattle,chargeSample,beamSample,...punchSamples].forEach(a=>{a.preload="auto";try{a.load();}catch(e){}});
+}
 function playPunchSample(heavy){
   if(muted) return;
   let idx; do{idx=Math.floor(Math.random()*punchSamples.length);}while(idx===lastPunchIdx);
@@ -386,9 +527,10 @@ function playBeamSample(){
   if(muted) return;
   const a=beamSample.cloneNode(); a.volume=1; a.play().catch(()=>{});
 }
-let muted=false, desiredMusic="menu"; // track that SHOULD be playing right now
+let muted=false, desiredMusic="menu", audioUnlocked=false, bootReady=false, bootDone=false; // track that SHOULD be playing right now
 function playMusic(which){
   desiredMusic=which;
+  if(!audioUnlocked) return; // gesture se pehle browser block karta hai; download bhi bach gaya
   const m=which==="battle"?musicBattle:musicMenu, o=which==="battle"?musicMenu:musicBattle;
   o.pause();
   if(muted) return;
@@ -404,21 +546,31 @@ function playMusic(which){
 // Watchdog: every second, if the wanted track is not playing (blocked autoplay, stall,
 // pause/mute toggle, tab return), start it again. Fight music therefore never stays off.
 setInterval(()=>{
-  if(muted||document.hidden) return;
+  if(muted||document.hidden||!audioUnlocked) return;
   const m=desiredMusic==="battle"?musicBattle:musicMenu;
   if(m.paused||m.ended){ if(m.ended)m.currentTime=0; m.play().catch(()=>{}); }
 },1000);
+let menuVideoStarted=false;
+function startMenuVideo(){ // poster pehle dikhta hai, video pehli paint ke baad idle me
+  const v=document.getElementById("menuVideo");
+  if(!v||menuVideoStarted) return; menuVideoStarted=true;
+  if(v.dataset.src){v.src=v.dataset.src;v.preload="auto";}
+  if(state==="menu") v.play().catch(()=>{});
+}
 function tryAutoplay(){
   const v=document.getElementById("menuVideo");
-  if(v&&state==="menu") v.play().catch(()=>{});
+  if(v&&menuVideoStarted&&state==="menu") v.play().catch(()=>{});
   playMusic(state==="fight"||state==="pause"?"battle":"menu");
 }
+/* menu video boot loading ke baad start hoga */
 addEventListener("load",tryAutoplay);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tryAutoplay();});
 // Browsers block audio/fullscreen until a user gesture. Start looping music and request
 // immersive landscape play on the first genuine interaction (browser permission permitting).
 let immersiveRequested=false;
 function requestImmersivePlay(){
+  if(!bootReady) return; // loading page par click se music/fullscreen pehle nahi
+  audioUnlocked=true; // ab menu music load+play ho sakti hai
   if(!immersiveRequested){
     immersiveRequested=true;
     const host=document.getElementById("stage");
@@ -560,25 +712,54 @@ function stopBeamChargeSound(f){
   }catch(e){}
 }
 function stopAllBeamChargeSounds(){[...beamVoices.keys()].forEach(stopBeamChargeSound);}
-/* ================= ASSETS ================= */
+/* ================= ASSETS (lazy / fast-load) =================
+   Kuch remove nahi: menu par sirf poster; portraits select screen par;
+   stage pictures stage-select par; fighter sprites sirf chune hue 2 fighters
+   ke, fight se pehle loading bar ke saath. Baaki sab on-demand. */
 const imgCache={};
-function loadImg(src){
+function loadImg(src,priority){
   if(imgCache[src]) return imgCache[src];
-  const im=new Image(); im.src=src; imgCache[src]=im; return im;
+  const im=new Image(); im.decoding="async";
+  if(priority) im.fetchPriority=priority;
+  im.src=src; imgCache[src]=im; return im;
 }
-Object.keys(CHARS).forEach(key=>{
-  const c=CHARS[key];
-  for(const a in c.anims) for(let i=0;i<c.anims[a];i++) loadImg(`assets/${key}/${a}/${i}.png`);
-  loadImg(`assets/portrait/${key}.png`); loadImg(`assets/face/${key}.png`);
-});
-
-STAGES.forEach(s=>loadImg(`assets/stage/${s.id}.jpg`));
+function preloadImages(list,onProgress){
+  const uniq=[...new Set(list)]; let done=0;
+  if(onProgress) onProgress(0,uniq.length);
+  return Promise.all(uniq.map(src=>new Promise(res=>{
+    const im=loadImg(src,"high");
+    let finished=false;
+    const fin=()=>{if(finished)return;finished=true;done++;if(onProgress)onProgress(done,uniq.length);res();};
+    if(im.complete){fin();return;} // cached ya error: dono surat me aage barho
+    im.addEventListener("load",fin,{once:true});
+    im.addEventListener("error",fin,{once:true}); // ek file fail ho to game ruke nahi
+    if(im.decode) im.decode().then(fin).catch(()=>{});
+  })));
+}
+function fighterAssetList(key){
+  const c=CHARS[key],list=[`assets/face/${key}.png`];
+  for(const a in c.anims) for(let i=0;i<c.anims[a];i++) list.push(`assets/${key}/${a}/${i}.png`);
+  return list;
+}
+const warmedFighters=new Set();
+function warmFighter(key){ // select ke doran background me (low priority), fight instant lage
+  if(!key||key==="random"||warmedFighters.has(key)) return;
+  warmedFighters.add(key);
+  const run=()=>fighterAssetList(key).forEach(src=>loadImg(src,"low"));
+  if("requestIdleCallback" in window) requestIdleCallback(run,{timeout:3000});
+  else setTimeout(run,400);
+}
+let portraitsWarmed=false;
+function warmPortraits(){
+  if(portraitsWarmed) return; portraitsWarmed=true;
+  ROSTER.forEach(k=>loadImg(`assets/portrait/${k}.png`));
+}
 /* ================= SCREENS / SELECT ================= */
-let state="menu", selStep=1, selPlayer="goku", selEnemy="broly", selStage="capsule";
+let state="boot", selStep=1, selPlayer="goku", selEnemy="broly", selStage="capsule";
 tryAutoplay();
 function show(id){
   const mv=document.getElementById("menuVideo");
-  if(mv){ if(id==="menu") mv.play().catch(()=>{}); else mv.pause(); }
+  if(mv&&menuVideoStarted){ if(id==="menu") mv.play().catch(()=>{}); else mv.pause(); }
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
   if(id) document.getElementById(id).classList.add("on");
   document.getElementById("pauseBtn").style.display=(state==="fight")?"block":"none";
@@ -621,7 +802,7 @@ function buildSelect(){
     document.getElementById("previewDesc").textContent="Battle Stage";
     STAGES.forEach(s=>{
       const d=document.createElement("div");d.className="stageCard"+(s.id===selStage?" sel":"");
-      d.innerHTML=`<img class="art" src="assets/stage/${s.id}.jpg" alt="${s.name}"><div class="nm">${s.name}</div>`;
+      d.innerHTML=`<img class="art" loading="lazy" decoding="async" src="assets/stage/${s.id}.jpg" alt="${s.name}"><div class="nm">${s.name}</div>`;
       d.onclick=()=>{selStage=s.id;buildSelect();};
       d.onmouseenter=()=>{document.getElementById("previewName").textContent=s.name;document.getElementById("previewStage").src=`assets/stage/${s.id}.jpg`;};
       sg.appendChild(d);
@@ -639,22 +820,22 @@ function buildSelect(){
     const d=document.createElement("div");
     d.className="card"+(enemy?" enemy":"")+(sel?" sel":"");
     const img=k==="random"
-      ?`<img src="assets/portrait/broly.png" alt="" style="filter:brightness(0)">`
-      :`<img src="assets/portrait/${k}.png" alt="">`;
+      ?`<img loading="lazy" decoding="async" src="assets/portrait/broly.png" alt="" style="filter:brightness(0)">`
+      :`<img loading="lazy" decoding="async" src="assets/portrait/${k}.png" alt="">`;
     d.innerHTML=img+`<div class="nm">${k==="random"?"RANDOM":CHARS[k].name}</div>`;
-    d.onclick=()=>{ if(enemy)selEnemy=k;else selPlayer=k; buildSelect(); };
+    d.onclick=()=>{ if(enemy)selEnemy=k;else selPlayer=k; warmFighter(k); buildSelect(); };
     d.onmouseenter=()=>setPreview(k,enemy);
     grid.appendChild(d);
   });
 }
-function goSelect(step){selStep=step||1;state="select";stopAllChargeSounds();stopAllBeamChargeSounds();playMusic("menu");buildSelect();show("select");}
+function goSelect(step){selStep=step||1;state="select";stopAllChargeSounds();stopAllBeamChargeSounds();playMusic("menu");warmPortraits();warmFighter(selPlayer);buildSelect();show("select");}
 document.getElementById("howBtn").onclick=()=>document.getElementById("howBox").classList.toggle("hidden");
 document.getElementById("playBtn").onclick=()=>goSelect(1);
 document.getElementById("step1").onclick=()=>{selStep=1;buildSelect();};
-document.getElementById("step2").onclick=()=>{selStep=2;buildSelect();};
-document.getElementById("step3").onclick=()=>{selStep=3;buildSelect();};
+document.getElementById("step2").onclick=()=>{selStep=2;warmFighter(selEnemy);buildSelect();};
+document.getElementById("step3").onclick=()=>{selStep=3;warmFightAudio();buildSelect();};
 document.getElementById("selBack").onclick=()=>{ if(selStep>1){selStep--;buildSelect();} else toMenu(); };
-document.getElementById("fightBtn").onclick=()=>{ if(selStep<3){selStep++;buildSelect();} else startMatch(); };
+document.getElementById("fightBtn").onclick=()=>{ if(selStep<3){selStep++;if(selStep===2)warmFighter(selEnemy);if(selStep===3)warmFightAudio();buildSelect();} else startMatch(); };
 document.getElementById("rematchBtn").onclick=()=>startMatch();
 document.getElementById("changeBtn").onclick=()=>goSelect(1);
 document.getElementById("pauseChangeBtn").onclick=()=>goSelect(1);
@@ -793,14 +974,33 @@ class Fighter{
 /* ================= MATCH ================= */
 let P=null,E=null,projectiles=[],beams=[],sparks=[],dmgNums=[];
 let roundNum=1,timer=60,phase="intro",phaseT=0,announce="",announceSub="",shake=0;
+let matchLoading=false;
 function startMatch(){
+  if(matchLoading) return;
   const enemyKey=selEnemy==="random"?ROSTER[Math.floor(Math.random()*ROSTER.length)]:selEnemy;
-  P=new Fighter(selPlayer,360,1,true);
-  E=new Fighter(enemyKey,920,-1,false);
-  E.tint=(enemyKey===selPlayer);
-  E.displayName=E.def.name+(E.tint?" (CPU)":"");
-  roundNum=1;state="fight";stopAllChargeSounds();stopAllBeamChargeSounds();playMusic("battle");show(null); // Cha-La autoplays in fight, loops forever
-  startRound();
+  const need=[...fighterAssetList(selPlayer),...fighterAssetList(enemyKey),`assets/stage/${selStage}.jpg`];
+  const missing=[...new Set(need)].filter(src=>{const im=imgCache[src];return !(im&&im.complete&&im.naturalWidth);});
+  const begin=()=>{
+    matchLoading=false;
+    P=new Fighter(selPlayer,360,1,true);
+    E=new Fighter(enemyKey,920,-1,false);
+    E.tint=(enemyKey===selPlayer);
+    E.displayName=E.def.name+(E.tint?" (CPU)":"");
+    roundNum=1;state="fight";stopAllChargeSounds();stopAllBeamChargeSounds();playMusic("battle");show(null); // Cha-La autoplays in fight, loops forever
+    startRound();
+  };
+  warmFightAudio();
+  if(missing.length===0){begin();return;} // rematch / sab cached: loading screen nahi
+  matchLoading=true; state="loading";
+  stopAllChargeSounds();stopAllBeamChargeSounds();
+  const bar=document.getElementById("loadBar"),pct=document.getElementById("loadPct");
+  document.getElementById("loadSub").textContent=CHARS[selPlayer].name+"  VS  "+CHARS[enemyKey].name;
+  bar.style.width="0%";pct.textContent="0%";
+  show("loadScr");
+  preloadImages(need,(done,total)=>{
+    const p=total?Math.round(done/total*100):100;
+    bar.style.width=p+"%";pct.textContent=p+"%";
+  }).then(begin);
 }
 function startRound(){
   P.reset(360,1);E.reset(920,-1);
@@ -849,13 +1049,21 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>keys[e.code]=false);
 canvas.addEventListener("mousedown",()=>{ if(state==="fight") punchQueued=true; });
 function bindTouch(id,prop,queue){
-  const el=document.getElementById(id);
-  const on=e=>{e.preventDefault();isTouch=true;if(prop)touchState[prop]=true;if(queue)queue();};
-  const off=e=>{e.preventDefault();if(prop)touchState[prop]=false;};
-  el.addEventListener("touchstart",on,{passive:false});el.addEventListener("touchend",off,{passive:false});
-  el.addEventListener("touchcancel",off,{passive:false});
-  el.addEventListener("mousedown",on);el.addEventListener("mouseup",off);el.addEventListener("mouseleave",off);
+  const el=document.getElementById(id);const active=new Set();
+  const on=e=>{e.preventDefault();isTouch=true;active.add(e.pointerId??"m");el.classList.add("pressed");
+    try{el.setPointerCapture(e.pointerId)}catch(_){}
+    if(prop)touchState[prop]=true;if(queue)queue();};
+  const off=e=>{e.preventDefault();active.delete(e.pointerId??"m");
+    if(active.size===0){el.classList.remove("pressed");if(prop)touchState[prop]=false;}};
+  el.addEventListener("pointerdown",on);el.addEventListener("pointerup",off);
+  el.addEventListener("pointercancel",off);el.addEventListener("contextmenu",e=>e.preventDefault());
 }
+// scroll/zoom/pull-refresh band; double-tap zoom band
+["touchmove","gesturestart"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+let lastTap=0;document.addEventListener("touchend",e=>{const n=Date.now();
+  if(n-lastTap<300)e.preventDefault();lastTap=n;},{passive:false});
+// touch device pe fight me buttons foran dikhao (pehle tap ka wait nahi)
+if(matchMedia("(pointer:coarse)").matches)isTouch=true;
 bindTouch("tLeft","left");bindTouch("tRight","right");bindTouch("tBlock","block");bindTouch("tCharge","charge");
 bindTouch("tJump","jump",()=>jumpQueued=true);
 bindTouch("tPunch",null,()=>punchQueued=true);
@@ -1402,6 +1610,84 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 buildSelect();
+
+/* ================= BOOT LOADING PAGE =================
+   Game khulte hi loading screen: saare fighters ke sprites, portraits,
+   faces, stages, menu poster/video aur saari music/sounds pehle load.
+   % real hai (har file complete honay par count barhta hai).
+   Koi cheez remove nahi — fast-load wali on-demand cheezein bhi yahin
+   pehle load ho jati hain, phir menu/fight instant. Ek file fail ho
+   jaye to bhi game rukti nahi (error count ho kar aage barhta hai). */
+(function bootLoad(){
+  const bar=document.getElementById("bootBar"),pct=document.getElementById("bootPct"),
+        status=document.getElementById("bootStatus"),btn=document.getElementById("bootStart");
+  const images=["assets/bg/menu-poster.jpg"];
+  ROSTER.forEach(k=>{images.push(`assets/portrait/${k}.png`);images.push(...fighterAssetList(k));});
+  STAGES.forEach(st=>images.push(`assets/stage/${st.id}.jpg`));
+  const media=["assets/bg/menu-video.mp4","assets/audio/menu-theme.mp3","assets/audio/battle-cha-la.mp3",
+    "assets/audio/power-charge.mp3","assets/audio/beam-kamehameha.mp3"];
+  for(let i=1;i<=10;i++) media.push("assets/audio/punch"+i+".mp3");
+  const jobs=[
+    ...[...new Set(images)].map(src=>({src,kind:"img"})),
+    ...media.map(src=>({src,kind:"media"}))
+  ];
+  const total=jobs.length; let done=0,failed=0,next=0;
+  function progress(){
+    const p=total?Math.floor(done/total*100):100;
+    bar.style.width=p+"%"; pct.textContent=p+"%";
+    status.textContent=done>=total?"LOADING COMPLETE!":("LOADING... "+done+" / "+total);
+  }
+  function loadOne(job){
+    return new Promise(res=>{
+      let finished=false;
+      const fin=ok=>{if(finished)return;finished=true;if(!ok)failed++;done++;progress();res();};
+      const timer=setTimeout(()=>fin(false),30000); // ek file atak jaye to hamesha ke liye na ruke
+      const doneOk=ok=>{clearTimeout(timer);fin(ok);};
+      if(job.kind==="img"){
+        const im=loadImg(job.src,"high");
+        if(im.complete){doneOk(im.naturalWidth>0);return;}
+        im.addEventListener("load",()=>doneOk(true),{once:true});
+        im.addEventListener("error",()=>doneOk(false),{once:true});
+        if(im.decode) im.decode().then(()=>doneOk(true)).catch(()=>{});
+      }else{
+        // fetch se poori file cache me; file:// par fetch fail ho to media element se try
+        fetch(job.src).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
+          .then(()=>doneOk(true))
+          .catch(()=>{
+            try{
+              const el=job.src.endsWith(".mp4")?document.createElement("video"):new Audio();
+              el.preload="auto"; el.muted=true;
+              el.addEventListener("canplaythrough",()=>doneOk(true),{once:true});
+              el.addEventListener("error",()=>doneOk(false),{once:true});
+              el.src=job.src; el.load();
+            }catch(e){doneOk(false);}
+          });
+      }
+    });
+  }
+  async function worker(){ while(next<jobs.length){ const job=jobs[next++]; await loadOne(job); } }
+  progress();
+  Promise.all(Array.from({length:12},worker)).then(()=>{
+    // audio elements ko bhi ready rakho (files cache me hain)
+    [musicMenu,musicBattle,chargeSample,beamSample,...punchSamples].forEach(a=>{a.preload="auto";try{a.load();}catch(e){}});
+    fightAudioWarmed=true; portraitsWarmed=true;
+    ROSTER.forEach(k=>warmedFighters.add(k));
+    bootReady=true;
+    bar.style.width="100%"; pct.textContent="100%";
+    status.textContent=failed?("READY! ("+failed+" file slow/skip — game chalegi)"):"LOADING COMPLETE!";
+    btn.disabled=false; btn.classList.add("ready"); btn.focus();
+  });
+  btn.addEventListener("click",()=>{
+    if(!bootReady||bootDone) return; bootDone=true;
+    state="menu";
+    document.getElementById("bootScr").classList.remove("on");
+    show("menu");
+    startMenuVideo();       // video ab cache se foran chalega
+    requestImmersivePlay(); // ye click hi gesture hai: music unlock + fullscreen
+    playMusic("menu");
+  });
+})();
+
 </script>
 </body>
 </html>
