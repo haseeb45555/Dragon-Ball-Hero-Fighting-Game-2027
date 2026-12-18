@@ -386,7 +386,7 @@
 
   <!-- MAIN MENU -->
   <div class="screen" id="menu">
-    <video id="menuVideo" src="assets/bg/menu-video.mp4" poster="assets/bg/menu-poster.jpg" autoplay muted defaultmuted loop playsinline preload="auto"></video>
+    <video id="menuVideo" src="assets/bg/menu-video.mp4" poster="assets/bg/menu-poster.jpg" muted loop playsinline preload="auto" disablepictureinpicture></video>
     <div class="shade"></div><div class="slash"></div>
     <canvas id="menuFx"></canvas>
     <div class="menuInner">
@@ -562,51 +562,81 @@ function playBeamSample(){
   const a=beamSample.cloneNode(); a.volume=1; a.play().catch(()=>{});
 }
 let muted=false, desiredMusic="menu", audioUnlocked=false, bootReady=false, bootDone=false; // track that SHOULD be playing right now
-function playMusic(which){
-  desiredMusic=which;
-  if(!audioUnlocked) return; // gesture se pehle browser block karta hai; download bhi bach gaya
+let musicGen=0; // purani retry timers nayi desired track ko override na karein
+function unlockAudioCtx(){ try{ const ac=audioCtx(); if(ac.state==="suspended") ac.resume().catch(()=>{}); }catch(e){} }
+function playMusic(which,restart){
+  desiredMusic=which; const gen=++musicGen;
   const m=which==="battle"?musicBattle:musicMenu, o=which==="battle"?musicMenu:musicBattle;
-  o.pause();
-  if(muted) return;
-  m.loop=true; m.muted=false; m.volume=which==="battle"?.52:.62; // loop forever, kabhi mute/volume-zero nahi
-  if(m.ended) m.currentTime=0;
-  if(m.paused){ const pr=m.play();
-    if(pr&&pr.catch) pr.catch(()=>{ m.addEventListener("canplay",()=>{
-      if(!muted&&audioUnlocked&&desiredMusic===which){m.muted=false;m.play().catch(()=>{});}
-    },{once:true}); }); }
-}
-// If a track ever ends anyway (loop ignored / file gap), restart it immediately — no silence.
-[musicMenu,musicBattle].forEach(m=>m.addEventListener("ended",()=>{
-  m.currentTime=0;
-  if(!muted&&((desiredMusic==="battle")===(m===musicBattle))) m.play().catch(()=>{});
-}));
-// Watchdog: every second, if the wanted track is not playing (blocked autoplay, stall,
-// pause/mute toggle, tab return), start it again. Fight music therefore never stays off.
-setInterval(()=>{
-  if(muted||document.hidden||!audioUnlocked) return;
-  const m=desiredMusic==="battle"?musicBattle:musicMenu;
-  m.muted=false; if(m.volume===0)m.volume=desiredMusic==="battle"?.52:.62;
-  if(m.paused||m.ended){ if(m.ended)m.currentTime=0; m.play().catch(()=>{}); }
-  if(state==="menu"){ const v=document.getElementById("menuVideo");
-    if(v&&v.paused) startMenuVideo(); }
-},500);
-let menuVideoStarted=false;
-function startMenuVideo(){ // har dafa retry: one-shot guard ki wajah se video ruk jata tha
-  const v=document.getElementById("menuVideo");
-  if(!v) return; menuVideoStarted=true;
-  v.muted=true; v.defaultMuted=true; v.loop=true; v.playsInline=true;
-  v.setAttribute("muted",""); v.setAttribute("playsinline","");
-  if(!v.getAttribute("src")){v.src="assets/bg/menu-video.mp4";v.load();}
-  if(state==="menu"&&v.paused){
-    const pr=v.play();
-    if(pr&&pr.catch) pr.catch(()=>{ // canplay par dobara try
-      v.addEventListener("canplay",()=>{if(state==="menu")v.play().catch(()=>{});},{once:true});
+  o.pause(); // doosri track hamesha band: menu+battle kabhi overlap nahi
+  if(!audioUnlocked||muted) return;
+  m.loop=true; m.muted=false; m.playbackRate=1; m.volume=which==="battle"?.52:.62;
+  if(restart||m.ended){ try{m.currentTime=0;}catch(e){} }
+  if(!m.paused) return;
+  const attempt=()=>{
+    if(muted||!audioUnlocked||desiredMusic!==which||gen!==musicGen||!m.paused) return;
+    m.muted=false; m.volume=which==="battle"?.52:.62;
+    const pr=m.play();
+    if(pr&&pr.catch) pr.catch(()=>{ // data ready honay par ek dafa phir, sirf agar yahi track desired ho
+      m.addEventListener("canplay",attempt,{once:true});
     });
-  }
+  };
+  attempt();
 }
+[musicMenu,musicBattle].forEach(m=>m.addEventListener("ended",()=>{
+  try{m.currentTime=0;}catch(e){}
+  if(!muted&&audioUnlocked&&((desiredMusic==="battle")===(m===musicBattle))) m.play().catch(()=>{});
+}));
+let menuVideoStarted=false, lastVideoTime=-1, videoStallChecks=0;
+function startMenuVideo(){
+  const v=document.getElementById("menuVideo");
+  if(!v||state!=="menu"||document.hidden) return;
+  menuVideoStarted=true;
+  v.muted=true; v.defaultMuted=true; v.loop=true; v.playsInline=true; v.playbackRate=1;
+  v.setAttribute("muted",""); v.setAttribute("playsinline","");
+  if(!v.getAttribute("src")){ v.src="assets/bg/menu-video.mp4"; }
+  if(v.readyState<2&&v.networkState===3){ try{v.load();}catch(e){} } // sirf network error par reload
+  if(!v.paused) return;
+  const attempt=()=>{
+    if(state!=="menu"||document.hidden||!v.paused) return;
+    v.muted=true;
+    const pr=v.play();
+    if(pr&&pr.catch) pr.catch(()=>{
+      v.addEventListener("canplay",attempt,{once:true});
+      v.addEventListener("loadeddata",attempt,{once:true});
+    });
+  };
+  attempt();
+}
+// Video stall/pause ho jaye (fullscreen, tab switch, power saving) to menu mein revive karo
+(function(){
+  const v=document.getElementById("menuVideo"); if(!v) return;
+  ["pause","stalled","waiting","emptied"].forEach(ev=>v.addEventListener(ev,()=>{
+    if(state==="menu"&&!document.hidden) setTimeout(startMenuVideo,120);
+  }));
+  v.addEventListener("ended",()=>{ try{v.currentTime=0;}catch(e){} startMenuVideo(); });
+})();
+// Watchdog: desired track + menu video zinda rakho; doosri track band rakho
+setInterval(()=>{
+  if(document.hidden) return;
+  if(state==="menu") startMenuVideo();
+  if(muted||!audioUnlocked) return;
+  const m=desiredMusic==="battle"?musicBattle:musicMenu;
+  const o=desiredMusic==="battle"?musicMenu:musicBattle;
+  if(!o.paused) o.pause();
+  m.muted=false; m.playbackRate=1; if(m.volume===0)m.volume=desiredMusic==="battle"?.52:.62;
+  if(m.paused||m.ended){ if(m.ended){try{m.currentTime=0;}catch(e){}} m.play().catch(()=>{}); }
+  const v=document.getElementById("menuVideo");
+  if(state==="menu"&&v&&!v.paused){
+    if(Math.abs(v.currentTime-lastVideoTime)<0.05){ if(++videoStallChecks>=3){videoStallChecks=0; startMenuVideo();} }
+    else videoStallChecks=0;
+    lastVideoTime=v.currentTime;
+  }
+},500);
 function tryAutoplay(){
   if(state==="menu") startMenuVideo();
-  playMusic(state==="fight"||state==="pause"?"battle":"menu");
+  if(state==="fight"||state==="pause") playMusic("battle");
+  else if(state==="menu"||state==="select"||state==="result") playMusic("menu");
+  // boot/loading mein desiredMusic mat badlo: fight shuru honay par battle lagegi
 }
 /* menu video boot loading ke baad start hoga */
 addEventListener("load",tryAutoplay);
@@ -665,10 +695,12 @@ function enterFullscreen(){
 }
 function requestImmersivePlay(){
   if(!bootReady) return; // loading page par click se music/fullscreen pehle nahi
-  audioUnlocked=true; // ab menu music load+play ho sakti hai
+  audioUnlocked=true; unlockAudioCtx();
   tryAutoplay(); // PEHLE video+music isi gesture ke andar, phir fullscreen
   if(!bootDone) return; // TAP TO START se pehle fullscreen nahi: music play abort ho jata tha
-  if(IS_TOUCH||!immersiveRequested){ immersiveRequested=true; enterFullscreen(); lockLandscape(); }
+  // Fullscreen sirf menu mein try karo: fight ke har tap par FS request
+  // music/video play abort kar deta tha (fight music kharab honay ki wajah)
+  if(state==="menu"&&(IS_TOUCH||!immersiveRequested)){ immersiveRequested=true; enterFullscreen(); lockLandscape(); }
 }
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,requestImmersivePlay,{passive:true}));
 document.getElementById("fsBtn").addEventListener("click",e=>{
@@ -698,7 +730,7 @@ document.getElementById("muteBtn").addEventListener("click",e=>{
   if(!muted) audioUnlocked=true; // ye click hi gesture hai
   if(muted){musicMenu.pause();musicBattle.pause();stopAllChargeSounds();stopAllBeamChargeSounds();
     try{speechSynthesis.cancel();}catch(e){}}
-  else playMusic(state==="fight"||state==="pause"?"battle":"menu"); // unmute: Cha-La resumes in fight
+  else { unlockAudioCtx(); if(state==="menu")startMenuVideo(); playMusic(state==="fight"||state==="pause"?"battle":"menu"); }
 });
 let AC=null,noiseBuf=null;const sfxLast={};
 function audioCtx(){
@@ -857,7 +889,7 @@ let state="boot", selStep=1, selPlayer="goku", selEnemy="broly", selStage="capsu
 tryAutoplay();
 function show(id){
   const mv=document.getElementById("menuVideo");
-  if(mv&&menuVideoStarted){ if(id==="menu") mv.play().catch(()=>{}); else mv.pause(); }
+  if(mv){ if(id==="menu") startMenuVideo(); else if(!mv.paused) mv.pause(); }
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
   if(id) document.getElementById(id).classList.add("on");
   document.getElementById("pauseBtn").style.display=(state==="fight")?"block":"none";
@@ -1084,7 +1116,7 @@ function startMatch(){
     E=new Fighter(enemyKey,920,-1,false);
     E.tint=(enemyKey===selPlayer);
     E.displayName=E.def.name+(E.tint?" (CPU)":"");
-    roundNum=1;state="fight";stopAllChargeSounds();stopAllBeamChargeSounds();playMusic("battle");show(null); // Cha-La autoplays in fight, loops forever
+    roundNum=1;state="fight";stopAllChargeSounds();stopAllBeamChargeSounds();playMusic("battle",true);show(null); // Cha-La autoplays in fight, loops forever
     startRound();
   };
   warmFightAudio();
@@ -1747,8 +1779,18 @@ buildSelect();
         im.addEventListener("load",()=>doneOk(true),{once:true});
         im.addEventListener("error",()=>doneOk(false),{once:true});
         if(im.decode) im.decode().then(()=>doneOk(true)).catch(()=>{});
+      }else if(job.src==="assets/bg/menu-video.mp4"||job.src==="assets/audio/menu-theme.mp3"||job.src==="assets/audio/battle-cha-la.mp3"){
+        // Asal element hi preload karo taake TAP TO START par foran play ho
+        const el=job.src.endsWith(".mp4")?document.getElementById("menuVideo")
+                 :(job.src.includes("menu-theme")?musicMenu:musicBattle);
+        el.preload="auto"; if(el.tagName==="VIDEO")el.muted=true;
+        if(el.readyState>=3){doneOk(true);return;}
+        el.addEventListener("canplaythrough",()=>doneOk(true),{once:true});
+        el.addEventListener("canplay",()=>setTimeout(()=>doneOk(true),400),{once:true});
+        el.addEventListener("error",()=>doneOk(false),{once:true});
+        if(el.readyState>=2) setTimeout(()=>doneOk(true),3000); // canplay miss ho gaya ho to atke nahi
+        if(el.readyState===0&&el.networkState!==2){ try{el.load();}catch(e){doneOk(false);} }
       }else{
-        // fetch se poori file cache me; file:// par fetch fail ho to media element se try
         fetch(job.src).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob();})
           .then(()=>doneOk(true))
           .catch(()=>{
@@ -1781,14 +1823,14 @@ buildSelect();
     state="menu";
     document.getElementById("bootScr").classList.remove("on");
     show("menu");
-    audioUnlocked=true; muted=false;
+    audioUnlocked=true; muted=false; unlockAudioCtx();
     document.getElementById("muteBtn").innerHTML="&#128266;"; // unmuted default icon
     musicMenu.muted=false; musicMenu.volume=.62;
     startMenuVideo();       // video isi click ke andar play
     playMusic("menu");      // music bhi isi gesture ke andar synchronously, fullscreen se pehle
     // Kuch browsers fullscreen transition mein media play abort kar dete hain:
     // pehle music pakki start, phir 700ms baad fullscreen. Retry burst bhi.
-    [150,400,900,1800].forEach(t=>setTimeout(()=>{if(!muted)playMusic("menu");},t));
+    [150,400,900,1800].forEach(t=>setTimeout(()=>{if(!muted&&(state==="menu"||state==="select")){startMenuVideo();playMusic("menu");}},t));
     setTimeout(requestImmersivePlay,700);
   });
 })();
