@@ -11,13 +11,17 @@ A free Dragon Ball / Dragon Ball Z inspired anime fighting game that runs in you
 
 ## Screenshots
 
-![Dragon Ball Hero Screenshot 1](https://placehold.co/800x450?text=Dragon+Ball+Hero+Screenshot+1)
+### Main Menu
 
-![Dragon Ball Hero Screenshot 2](https://placehold.co/800x450?text=Dragon+Ball+Hero+Screenshot+2)
+![Dragon Ball Hero Main Menu](screenshots/menu.jpg)
 
-![Dragon Ball Hero Screenshot 3](https://placehold.co/800x450?text=Dragon+Ball+Hero+Screenshot+3)
+### Character Select
 
-> Screenshot placeholders - real gameplay screenshots will be added here.
+![Dragon Ball Hero Character Select](screenshots/character-select.jpg)
+
+### Fight Gameplay
+
+![Dragon Ball Hero Fight Gameplay](screenshots/fight.jpg)
 
 ## Features
 
@@ -30,7 +34,7 @@ A free Dragon Ball / Dragon Ball Z inspired anime fighting game that runs in you
 
 ## How to Play
 
-1. Download the game ZIP file from this repository.
+1. Download this repository (Code > Download ZIP) or the game ZIP file.
 2. Extract (unzip) the downloaded file on your computer.
 3. Open the extracted game folder.
 4. Open `index.html` in your browser (Chrome, Edge, Firefox, etc.).
