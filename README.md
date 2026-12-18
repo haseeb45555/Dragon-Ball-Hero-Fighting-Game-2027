@@ -4,8 +4,8 @@
 
 A free Dragon Ball / Dragon Ball Z inspired anime fighting game that runs in your browser. Pick your hero, choose a stage, and fight in best-of-3 battles. No installation needed - just download, extract, and play.
 
-**Made by Haseeb Ullah**
-
+**online play Made by Haseeb Ullah**
+https://dragon-ball-hero-fighting-game-2027.vercel.app/
 - GitHub: https://github.com/haseeb45555
 - LinkedIn: https://www.linkedin.com/in/haseeb-ullah-0a64b9351
 
