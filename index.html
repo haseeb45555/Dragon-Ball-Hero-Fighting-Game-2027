@@ -384,7 +384,7 @@
 
   <!-- MAIN MENU -->
   <div class="screen" id="menu">
-    <video id="menuVideo" data-src="assets/bg/menu-video.mp4" poster="assets/bg/menu-poster.jpg" autoplay muted loop playsinline preload="none"></video>
+    <video id="menuVideo" src="assets/bg/menu-video.mp4" poster="assets/bg/menu-poster.jpg" autoplay muted defaultmuted loop playsinline preload="auto"></video>
     <div class="shade"></div><div class="slash"></div>
     <canvas id="menuFx"></canvas>
     <div class="menuInner">
@@ -568,7 +568,10 @@ function playMusic(which){
   if(muted) return;
   m.loop=true; // loop forever, never stop at track end
   if(m.ended) m.currentTime=0;
-  if(m.paused) m.play().catch(()=>{}); // autoplay attempt; watchdog + first interaction retry if browser blocks
+  if(m.paused){ const pr=m.play();
+    if(pr&&pr.catch) pr.catch(()=>{ m.addEventListener("canplay",()=>{
+      if(!muted&&audioUnlocked&&desiredMusic===which) m.play().catch(()=>{});
+    },{once:true}); }); }
 }
 // If a track ever ends anyway (loop ignored / file gap), restart it immediately — no silence.
 [musicMenu,musicBattle].forEach(m=>m.addEventListener("ended",()=>{
@@ -581,17 +584,25 @@ setInterval(()=>{
   if(muted||document.hidden||!audioUnlocked) return;
   const m=desiredMusic==="battle"?musicBattle:musicMenu;
   if(m.paused||m.ended){ if(m.ended)m.currentTime=0; m.play().catch(()=>{}); }
+  if(state==="menu"){ const v=document.getElementById("menuVideo");
+    if(v&&v.paused) startMenuVideo(); }
 },1000);
 let menuVideoStarted=false;
-function startMenuVideo(){ // poster pehle dikhta hai, video pehli paint ke baad idle me
+function startMenuVideo(){ // har dafa retry: one-shot guard ki wajah se video ruk jata tha
   const v=document.getElementById("menuVideo");
-  if(!v||menuVideoStarted) return; menuVideoStarted=true;
-  if(v.dataset.src){v.src=v.dataset.src;v.preload="auto";}
-  if(state==="menu") v.play().catch(()=>{});
+  if(!v) return; menuVideoStarted=true;
+  v.muted=true; v.defaultMuted=true; v.loop=true; v.playsInline=true;
+  v.setAttribute("muted",""); v.setAttribute("playsinline","");
+  if(!v.getAttribute("src")){v.src="assets/bg/menu-video.mp4";v.load();}
+  if(state==="menu"&&v.paused){
+    const pr=v.play();
+    if(pr&&pr.catch) pr.catch(()=>{ // canplay par dobara try
+      v.addEventListener("canplay",()=>{if(state==="menu")v.play().catch(()=>{});},{once:true});
+    });
+  }
 }
 function tryAutoplay(){
-  const v=document.getElementById("menuVideo");
-  if(v&&menuVideoStarted&&state==="menu") v.play().catch(()=>{});
+  if(state==="menu") startMenuVideo();
   playMusic(state==="fight"||state==="pause"?"battle":"menu");
 }
 /* menu video boot loading ke baad start hoga */
@@ -652,8 +663,8 @@ function enterFullscreen(){
 function requestImmersivePlay(){
   if(!bootReady) return; // loading page par click se music/fullscreen pehle nahi
   audioUnlocked=true; // ab menu music load+play ho sakti hai
+  tryAutoplay(); // PEHLE video+music isi gesture ke andar, phir fullscreen
   if(IS_TOUCH||!immersiveRequested){ immersiveRequested=true; enterFullscreen(); lockLandscape(); }
-  tryAutoplay();
 }
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,requestImmersivePlay,{passive:true}));
 document.getElementById("fsBtn").addEventListener("click",e=>{
@@ -680,6 +691,7 @@ function announceVoice(text){
 }
 document.getElementById("muteBtn").addEventListener("click",e=>{
   muted=!muted; e.currentTarget.innerHTML=muted?"&#128263;":"&#128266;";
+  if(!muted) audioUnlocked=true; // ye click hi gesture hai
   if(muted){musicMenu.pause();musicBattle.pause();stopAllChargeSounds();stopAllBeamChargeSounds();
     try{speechSynthesis.cancel();}catch(e){}}
   else playMusic(state==="fight"||state==="pause"?"battle":"menu"); // unmute: Cha-La resumes in fight
@@ -1751,7 +1763,8 @@ buildSelect();
   progress();
   Promise.all(Array.from({length:12},worker)).then(()=>{
     // audio elements ko bhi ready rakho (files cache me hain)
-    [musicMenu,musicBattle,chargeSample,beamSample,...punchSamples].forEach(a=>{a.preload="auto";try{a.load();}catch(e){}});
+    [chargeSample,beamSample,...punchSamples].forEach(a=>{a.preload="auto";try{a.load();}catch(e){}});
+    [musicMenu,musicBattle].forEach(a=>{a.preload="auto";}); // load() nahi: element reset ho kar play ruk jata tha
     fightAudioWarmed=true; portraitsWarmed=true;
     ROSTER.forEach(k=>warmedFighters.add(k));
     bootReady=true;
@@ -1764,9 +1777,10 @@ buildSelect();
     state="menu";
     document.getElementById("bootScr").classList.remove("on");
     show("menu");
-    startMenuVideo();       // video ab cache se foran chalega
-    requestImmersivePlay(); // ye click hi gesture hai: music unlock + fullscreen
-    playMusic("menu");
+    audioUnlocked=true;
+    startMenuVideo();       // video isi click ke andar play
+    playMusic("menu");      // music bhi isi gesture ke andar, fullscreen se pehle
+    requestImmersivePlay(); // phir fullscreen
   });
 })();
 
