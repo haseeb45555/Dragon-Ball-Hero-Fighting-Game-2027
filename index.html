@@ -307,15 +307,17 @@
     #stage{width:min(var(--app-w,100dvw),calc(var(--app-h,100dvh)*1.77778));
            height:min(var(--app-h,100dvh),calc(var(--app-w,100dvw)*.5625))}
   }
-  @media (pointer:coarse) and (orientation:landscape) and (max-aspect-ratio:12/5){
-    /* full-bleed: poori screen width+height, side bars khatam.
-       Canvas/UI halka sa stretch hoga 20:9 phones par — crop nahi,
-       koi cheez cut/remove nahi hoti. */
-    #stage{width:var(--app-w,100dvw);height:var(--app-h,100dvh);aspect-ratio:auto;box-shadow:none}
-  }
   /* fullscreen element khud stage/wrap ho to bhi poora bhare */
   #stage:fullscreen,#wrap:fullscreen{width:100%;height:100%}
   #stage:-webkit-full-screen,#wrap:-webkit-full-screen{width:100%;height:100%}
+  /* No-stretch (user: game jaisi old thi waisi hi): mobile landscape
+     mein bhi stage 16:9 aspect-max hi rahega — map/canvas kabhi
+     khinchega nahi. Fullscreen se browser bar gayab ho kar stage
+     pehle se bara dikhega, side par halki black bars reh sakti hain. */
+  @media (pointer:coarse){
+    #stage:fullscreen,#stage:-webkit-full-screen{
+      width:min(100dvw,177.7778dvh);height:min(100dvh,56.25dvw)}
+  }
 
   /* ============ BOOT LOADING PAGE ============ */
   #bootScr{z-index:60;align-items:center;justify-content:center;text-align:center;overflow:hidden;
